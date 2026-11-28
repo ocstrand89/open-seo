@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  getAccessToken: vi.fn(),
+  mintToken: vi.fn(),
   fetch: vi.fn<typeof fetch>(),
 }));
 
-vi.mock("@/lib/auth", () => ({
-  getAuth: () => ({ api: { getAccessToken: mocks.getAccessToken } }),
+vi.mock("./googleGrantToken", () => ({
+  mintGoogleGrantAccessToken: mocks.mintToken,
 }));
 
 function jsonResponse(body: unknown, status = 200) {
@@ -15,8 +15,8 @@ function jsonResponse(body: unknown, status = 200) {
 
 describe("gscClient", () => {
   beforeEach(() => {
-    mocks.getAccessToken.mockReset();
-    mocks.getAccessToken.mockResolvedValue({ accessToken: "tok_123" });
+    mocks.mintToken.mockReset();
+    mocks.mintToken.mockResolvedValue("tok_123");
     mocks.fetch.mockReset();
     vi.stubGlobal("fetch", mocks.fetch);
   });
@@ -48,12 +48,10 @@ describe("gscClient", () => {
       gscAccountId: "google-sub-a",
     }).listSites();
 
-    expect(mocks.getAccessToken).toHaveBeenCalledWith({
-      body: {
-        providerId: "google-search-console",
-        userId: "u1",
-        accountId: "google-sub-a",
-      },
+    expect(mocks.mintToken).toHaveBeenCalledWith({
+      userId: "u1",
+      providerId: "google-search-console",
+      providerAccountId: "google-sub-a",
     });
   });
 
@@ -63,8 +61,9 @@ describe("gscClient", () => {
 
     await createGscClient({ userId: "u1" }).listSites();
 
-    expect(mocks.getAccessToken).toHaveBeenCalledWith({
-      body: { providerId: "google-search-console", userId: "u1" },
+    expect(mocks.mintToken).toHaveBeenCalledWith({
+      userId: "u1",
+      providerId: "google-search-console",
     });
   });
 
@@ -161,7 +160,7 @@ describe("gscClient", () => {
   });
 
   it("throws GscTokenError when no access token can be minted", async () => {
-    mocks.getAccessToken.mockRejectedValue(new Error("revoked"));
+    mocks.mintToken.mockRejectedValue(new Error("revoked"));
     const { createGscClient, GscTokenError } = await import("./gscClient");
     await expect(
       createGscClient({ userId: "u1" }).listSites(),

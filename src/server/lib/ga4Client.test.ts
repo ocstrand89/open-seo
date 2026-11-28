@@ -8,12 +8,12 @@ import {
 } from "./ga4Errors";
 
 const mocks = vi.hoisted(() => ({
-  getAccessToken: vi.fn(),
+  mintToken: vi.fn(),
   fetch: vi.fn<typeof fetch>(),
 }));
 
-vi.mock("@/lib/auth", () => ({
-  getAuth: () => ({ api: { getAccessToken: mocks.getAccessToken } }),
+vi.mock("./googleGrantToken", () => ({
+  mintGoogleGrantAccessToken: mocks.mintToken,
 }));
 
 function jsonResponse(body: unknown, status = 200) {
@@ -27,7 +27,7 @@ function requestUrl(input: RequestInfo | URL): string {
 
 describe("ga4Client admin API", () => {
   beforeEach(() => {
-    mocks.getAccessToken.mockResolvedValue({ accessToken: "ga4_tok" });
+    mocks.mintToken.mockResolvedValue("ga4_tok");
     vi.stubGlobal("fetch", mocks.fetch);
   });
 
@@ -80,12 +80,10 @@ describe("ga4Client admin API", () => {
         accountDisplayName: "Client",
       },
     ]);
-    expect(mocks.getAccessToken).toHaveBeenCalledWith({
-      body: {
-        providerId: "google-analytics",
-        userId: "u1",
-        accountId: "google-sub-a",
-      },
+    expect(mocks.mintToken).toHaveBeenCalledWith({
+      userId: "u1",
+      providerId: "google-analytics",
+      providerAccountId: "google-sub-a",
     });
     const secondUrl = mocks.fetch.mock.calls[1]?.[0];
     const secondUrlText =
@@ -95,7 +93,7 @@ describe("ga4Client admin API", () => {
           ? secondUrl.toString()
           : secondUrl?.url;
     expect(secondUrlText).toContain("pageToken=page-2");
-    expect(mocks.getAccessToken).toHaveBeenCalledTimes(1);
+    expect(mocks.mintToken).toHaveBeenCalledTimes(1);
   });
 
   it("loads and validates the selected property's reporting metadata", async () => {
@@ -135,7 +133,7 @@ describe("ga4Client admin API", () => {
   });
 
   it("throws a token error when Better Auth cannot mint an access token", async () => {
-    mocks.getAccessToken.mockRejectedValue(new Error("revoked"));
+    mocks.mintToken.mockRejectedValue(new Error("revoked"));
     await expect(
       createGa4AdminClient({
         userId: "u1",
@@ -229,7 +227,7 @@ describe("ga4Client admin API", () => {
       "https://analyticsadmin.googleapis.com/v1beta/properties/11/customDimensions?pageSize=200",
       "https://analyticsadmin.googleapis.com/v1beta/properties/11/customMetrics?pageSize=200",
     ]);
-    expect(mocks.getAccessToken).toHaveBeenCalledTimes(1);
+    expect(mocks.mintToken).toHaveBeenCalledTimes(1);
   });
 
   it("converts transport failures to a typed upstream error", async () => {
@@ -257,7 +255,7 @@ const reportRequest = {
 
 describe("ga4Client data API", () => {
   beforeEach(() => {
-    mocks.getAccessToken.mockResolvedValue({ accessToken: "token" });
+    mocks.mintToken.mockResolvedValue("token");
     vi.stubGlobal("fetch", mocks.fetch);
   });
 
@@ -284,12 +282,10 @@ describe("ga4Client data API", () => {
     }).runReport(reportRequest);
 
     expect(result.rowCount).toBe(1);
-    expect(mocks.getAccessToken).toHaveBeenCalledWith({
-      body: {
-        providerId: "google-analytics",
-        userId: "user_1",
-        accountId: "account_1",
-      },
+    expect(mocks.mintToken).toHaveBeenCalledWith({
+      userId: "user_1",
+      providerId: "google-analytics",
+      providerAccountId: "account_1",
     });
     expect(mocks.fetch).toHaveBeenCalledWith(
       "https://analyticsdata.googleapis.com/v1beta/properties/123:runReport",
@@ -320,7 +316,7 @@ describe("ga4Client data API", () => {
     ]);
 
     expect(mocks.fetch).toHaveBeenCalledTimes(2);
-    expect(mocks.getAccessToken).toHaveBeenCalledTimes(1);
+    expect(mocks.mintToken).toHaveBeenCalledTimes(1);
   });
 
   it("classifies quota failures and retains a safe retry delay", async () => {

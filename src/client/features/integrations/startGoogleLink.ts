@@ -37,8 +37,10 @@ export async function startGoogleLink(
       return;
     }
 
-    const res = await authClient.oauth2.link({
-      providerId: config.providerId,
+    // better-auth 1.7 serves generic OAuth providers through the social
+    // client path; `oauth2.link` and `genericOAuthClient` were removed.
+    const res = await authClient.linkSocial({
+      provider: config.providerId,
       callbackURL,
     });
     if (res.error) {
