@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
 import { getAuth, hasHostedAuthConfig } from "@/lib/auth";
 import { isHostedAuthMode } from "@/lib/auth-mode";
+import { forwardLegacyOAuthCallback } from "@/lib/legacy-oauth-callback";
 
 async function handleAuthRequest(request: Request) {
   if (!isHostedAuthMode(env.AUTH_MODE)) {
@@ -17,7 +18,9 @@ async function handleAuthRequest(request: Request) {
   }
 
   const auth = getAuth();
-  return auth.handler(request);
+  // Google returns to the pre-1.7 callback path registered for the client;
+  // see src/lib/legacy-oauth-callback.ts.
+  return auth.handler(forwardLegacyOAuthCallback(request));
 }
 
 export const Route = createFileRoute("/api/auth/$")({

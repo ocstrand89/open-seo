@@ -3,8 +3,11 @@ import { genericOAuth, organization } from "better-auth/plugins";
 import { baseAuthOptions } from "@/lib/auth-options";
 import { GA4_OAUTH_PROVIDER_ID, GA4_OAUTH_SCOPES } from "@/shared/ga4";
 import { GSC_OAUTH_PROVIDER_ID, GSC_OAUTH_SCOPES } from "@/shared/gsc";
+import { legacyOAuthRedirectURI } from "@/lib/legacy-oauth-callback";
 
-export function createBaseAuthConfig() {
+export function createBaseAuthConfig(baseUrl?: string) {
+  const redirectFor = (providerId: string) =>
+    baseUrl ? { redirectURI: legacyOAuthRedirectURI(baseUrl, providerId) } : {};
   return {
     ...baseAuthOptions,
     advanced: {
@@ -56,6 +59,7 @@ export function createBaseAuthConfig() {
         config: [
           {
             providerId: GSC_OAUTH_PROVIDER_ID,
+            ...redirectFor(GSC_OAUTH_PROVIDER_ID),
             clientId: env.GOOGLE_CLIENT_ID?.trim() ?? "",
             clientSecret: env.GOOGLE_CLIENT_SECRET?.trim() ?? "",
             discoveryUrl:
@@ -67,6 +71,7 @@ export function createBaseAuthConfig() {
           },
           {
             providerId: GA4_OAUTH_PROVIDER_ID,
+            ...redirectFor(GA4_OAUTH_PROVIDER_ID),
             clientId: env.GOOGLE_CLIENT_ID?.trim() ?? "",
             clientSecret: env.GOOGLE_CLIENT_SECRET?.trim() ?? "",
             discoveryUrl:

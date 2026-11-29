@@ -44,7 +44,11 @@ function createAuth() {
     ? getHostedBaseUrl()
     : "http://localhost";
   const bypassEmail = Reflect.get(env, "BYPASS_EMAIL_VERIFICATION") === "true";
-  const baseAuthConfig = createBaseAuthConfig();
+  // Only hosted links Google through better-auth; self-hosted has its own
+  // callback (selfHostedOAuth.ts), so it gets no redirect override.
+  const baseAuthConfig = createBaseAuthConfig(
+    isHostedAuthMode(env.AUTH_MODE) ? baseUrl : undefined,
+  );
 
   // Turnstile captcha on signup — hosted only. Enforcement is driven by the
   // server-side secret alone so a client build/runtime site-key mismatch cannot
